@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformações da Função Exponencial</title>
+<style>
+  :root { --azul:#1f6feb; --verm:#d1495b; --cinza:#888; --fundo:#f5f7fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background:var(--fundo); color:#222; }
+  header { background:var(--azul); color:#fff; padding:14px 20px; }
+  header h1 { margin:0; font-size:1.4rem; }
+  header p { margin:4px 0 0; opacity:.9; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px; max-width:1300px; margin:auto; }
+  @media (max-width: 850px){ main { grid-template-columns: 1fr; } }
+  .painel { background:#fff; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .formula { font-size:1.35rem; text-align:center; padding:10px; background:#eef3ff; border-radius:8px; margin-bottom:12px; font-family: "Cambria Math", Georgia, serif; }
+  .controlo { margin:14px 0; }
+  .controlo label { display:flex; justify-content:space-between; font-weight:600; }
+  .controlo input[type=range] { width:100%; }
+  .controlo small { color:#555; display:block; margin-top:2px; }
+  .botoes { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  button { border:1px solid var(--azul); background:#fff; color:var(--azul); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:.9rem; }
+  button:hover, button.ativo { background:var(--azul); color:#fff; }
+  .opcoes label { display:block; margin:4px 0; font-weight:normal; }
+  canvas { width:100%; height:auto; background:#fff; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); touch-action:none; cursor:crosshair; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:.95rem; }
+  td { padding:6px; border-bottom:1px solid #eee; vertical-align:top; }
+  td:first-child { font-weight:600; width:45%; }
+  .aviso { color:var(--verm); font-weight:600; min-height:1.2em; }
+  .legenda span { display:inline-block; margin-right:14px; font-size:.9rem; }
+  .cor { display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:4px; }
+  #feedback { background:#fffbe6; border-left:4px solid #f0b400; padding:10px; border-radius:6px; margin-top:10px; font-size:.95rem; }
+  #coord { font-size:.9rem; color:#444; margin-top:6px; min-height:1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Transformações da Função Exponencial</h1>
+  <p>Explora como os parâmetros a, b, c e d alteram o gráfico de y = b · a<sup>(x − c)</sup> + d</p>
+</header>
+
+<main>
+  <section class="painel">
+    <div class="formula" id="formula">y = 1 · 2<sup>(x − 0)</sup> + 0</div>
+
+    <div class="controlo">
+      <label>Base a <span id="va">2</span></label>
+      <input type="range" id="a" min="0.1" max="5" step="0.1" value="2">
+      <div class="botoes">
+        <button data-a="0.5">½</button><button data-a="0.25">¼</button>
+        <button data-a="2">2</button><button data-a="3">3</button>
+        <button data-a="2.718281828">e</button><button data-a="10">10</button>
+      </div>
+      <small>a &gt; 0 e a ≠ 1</small>
+      <div class="aviso" id="avisoA"></div>
+    </div>
+
+    <div class="controlo">
+      <label>b (dilatação / reflexão vertical) <span id="vb">1</span></label>
+      <input type="range" id="b" min="-5" max="5" step="0.1" value="1">
+    </div>
+    <div class="controlo">
+      <label>c (translação horizontal) <span id="vc">0</span></label>
+      <input type="range" id="c" min="-6" max="6" step="0.1" value="0">
+    </div>
+    <div class="controlo">
+      <label>d (translação vertical) <span id="vd">0</span></label>
+      <input type="range" id="d" min="-6" max="6" step="0.1" value="0">
+    </div>
+    <div class="aviso" id="avisoB"></div>
+
+    <div class="opcoes">
+      <label><input type="checkbox" id="optBase" checked> Mostrar função de referência y = a<sup>x</sup></label>
+      <label><input type="checkbox" id="optAssint" checked> Mostrar assíntota</label>
+      <label><input type="checkbox" id="optPontos" checked> Mostrar pontos notáveis</label>
+    </div>
+    <div class="botoes" style="margin-top:10px">
+      <button id="reset">Repor valores</button>
+      <button id="aleatorio">Desafio aleatório</button>
+    </div>
+  </section>
+
+  <section>
+    <canvas id="grafico" width="900" height="620"></canvas>
+    <div class="legenda">
+      <span><i class="cor" style="background:var(--azul)"></i>y = b·a<sup>(x−c)</sup>+d</span>
+      <span><i class="cor" style="background:var(--cinza)"></i>y = a<sup>x</sup></span>
+      <span><i class="cor" style="background:var(--verm)"></i>assíntota</span>
+    </div>
+    <div id="coord">Passa o rato sobre o gráfico para ver as coordenadas.</div>
+
+    <div class="painel" style="margin-top:12px">
+      <strong>Propriedades da função</strong>
+      <table id="props"></table>
+      <div id="feedback"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("grafico"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const xmin = -8, xmax = 8, ymin = -6, ymax = 8;
+  const X = x => (x - xmin) / (xmax - xmin) * W;
+  const Y = y => H - (y - ymin) / (ymax - ymin) * H;
+  const invX = px => xmin + px / W * (xmax - xmin);
+  let a = 2, b = 1, c = 0, d = 0, mouse = null;
+
+  const fmt = v => {
+    if (Math.abs(v - Math.E) < 1e-6) return "e";
+    const r = Math.round(v * 100) / 100;
+    return (Object.is(r, -0) ? 0 : r).toString().replace(".", ",");
+  };
+  const f = x => b * Math.pow(a, x - c) + d;
+
+  function ler() {
+    a = parseFloat($("a").dataset.exato || $("a").value);
+    b = parseFloat($("b").value); c = parseFloat($("c").value); d = parseFloat($("d").value);
+  }
+
+  function formula() {
+    const cTxt = c === 0 ? "x" : (c > 0 ? "x − " + fmt(c) : "x + " + fmt(-c));
+    const dTxt = d === 0 ? "" : (d > 0 ? " + " + fmt(d) : " − " + fmt(-d));
+    const bTxt = b === 1 ? "" : (b === -1 ? "−" : fmt(b) + " · ");
+    return "y = " + bTxt + fmt(a) + "<sup>" + (c === 0 ? "x" : "(" + cTxt + ")") + "</sup>" + dTxt;
+  }
+
+  function grelha() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 1; ctx.strokeStyle = "#e6e6e6";
+    for (let x = Math.ceil(xmin); x <= xmax; x++) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), H); ctx.stroke(); }
+    for (let y = Math.ceil(ymin); y <= ymax; y++) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(W, Y(y)); ctx.stroke(); }
+    ctx.strokeStyle = "#333"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke();
+    ctx.fillStyle = "#555"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
+    for (let x = Math.ceil(xmin); x <= xmax; x++) if (x) ctx.fillText(x, X(x), Y(0) + 16);
+    ctx.textAlign = "right";
+    for (let y = Math.ceil(ymin); y <= ymax; y++) if (y) ctx.fillText(y, X(0) - 6, Y(y) + 4);
+    ctx.fillText("O", X(0) - 6, Y(0) + 16);
+    ctx.font = "italic 16px serif"; ctx.fillText("x", W - 8, Y(0) - 8); ctx.fillText("y", X(0) - 8, 16);
+  }
+
+  function curva(g, cor, larg, tracejado) {
+    ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.setLineDash(tracejado ? [7, 6] : []);
+    ctx.beginPath(); let dentro = false;
+    for (let px = 0; px <= W; px++) {
+      const y = g(invX(px));
+      if (!isFinite(y) || y > ymax + 50 || y < ymin - 50) { dentro = false; continue; }
+      dentro ? ctx.lineTo(px, Y(y)) : ctx.moveTo(px, Y(y)); dentro = true;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function ponto(x, y, cor, txt) {
+    if (x < xmin || x > xmax || y < ymin || y > ymax) return;
+    ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(X(x), Y(y), 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.font = "13px sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#222";
+    ctx.fillText(txt, X(x) + 8, Y(y) - 8);
+  }
+
+  function zero() {
+    const q = -d / b;
+    return q > 0 ? c + Math.log(q) / Math.log(a) : null;
+  }
+
+  function desenhar() {
+    grelha();
+    if ($("optBase").checked) curva(x => Math.pow(a, x), "#888", 2, true);
+    if (b === 0) { curva(() => d, "#1f6feb", 3); return; }
+    if ($("optAssint").checked) {
+      ctx.strokeStyle = "#d1495b"; ctx.lineWidth = 2; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.moveTo(0, Y(d)); ctx.lineTo(W, Y(d)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#d1495b"; ctx.font = "14px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("y = " + fmt(d), 8, Y(d) - 6);
+    }
+    curva(f, "#1f6feb", 3);
+    if ($("optPontos").checked) {
+      ponto(c, b + d, "#1f6feb", "(" + fmt(c) + " ; " + fmt(b + d) + ")");
+      ponto(0, f(0), "#2a9d8f", "(0 ; " + fmt(f(0)) + ")");
+      const z = zero(); if (z !== null) ponto(z, 0, "#e76f51", "(" + fmt(z) + " ; 0)");
+    }
+    if (mouse !== null) {
+      const x = invX(mouse), y = f(x);
+      if (y >= ymin && y <= ymax) {
+        ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, 2 * Math.PI); ctx.fill();
+      }
+      $("coord").textContent = "x = " + fmt(x) + "   →   f(x) = " + (isFinite(y) ? fmt(y) : "—");
+    }
+  }
+
+  function propriedades() {
+    const rows = [];
+    const cresc = (a > 1 && b > 0) || (a < 1 && b < 0);
+    const z = zero();
+    rows.push(["Domínio", "ℝ"]);
+    if (b === 0) {
+      rows.push(["Contradomínio", "{" + fmt(d) + "}"]);
+      rows.push(["Observação", "Com b = 0 a função é constante (não é exponencial)."]);
+    } else {
+      rows.push(["Contradomínio", b > 0 ? "]" + fmt(d) + " ; +∞[" : "]−∞ ; " + fmt(d) + "["]);
+      rows.push(["Assíntota horizontal", "y = " + fmt(d)]);
+      rows.push(["Monotonia", cresc ? "Estritamente crescente" : "Estritamente decrescente"]);
+      rows.push(["Ordenada na origem", "f(0) = " + fmt(f(0))]);
+      rows.push(["Zeros", z === null ? "Não tem zeros" : "x ≈ " + fmt(z)]);
+      rows.push(["Sinal", z === null ? (b > 0 ? "Sempre positiva" : "Sempre negativa") :
+        (cresc ? "Negativa em ]−∞ ; " + fmt(z) + "[, positiva em ]" + fmt(z) + " ; +∞[" :
+                 "Positiva em ]−∞ ; " + fmt(z) + "[, negativa em ]" + fmt(z) + " ; +∞[")]);
+      rows.push(["Ponto (c ; b + d)", "(" + fmt(c) + " ; " + fmt(b + d) + ")  — imagem de (0 ; 1)"]);
+      rows.push(["Injetiva", "Sim"]);
+    }
+    $("props").innerHTML = rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
+
+    const fb = [];
+    fb.push(a > 1 ? "Como a > 1, a função de referência a<sup>x</sup> é crescente."
+                  : "Como 0 < a < 1, a função de referência a<sup>x</sup> é decrescente.");
+    if (b < 0) fb.push("b < 0: o gráfico sofre uma <b>reflexão em relação ao eixo Ox</b> e a monotonia inverte-se.");
+    if (Math.abs(b) !== 1 && b !== 0) fb.push("|b| = " + fmt(Math.abs(b)) + ": " + (Math.abs(b) > 1 ? "<b>dilatação</b>" : "<b>contração</b>") + " vertical de fator " + fmt(Math.abs(b)) + ".");
+    if (c !== 0) fb.push("c = " + fmt(c) + ": translação horizontal de " + fmt(Math.abs(c)) + " unidade(s) para a <b>" + (c > 0 ? "direita" : "esquerda") + "</b>.");
+    if (d !== 0) fb.push("d = " + fmt(d) + ": translação vertical de " + fmt(Math.abs(d)) + " unidade(s) para <b>" + (d > 0 ? "cima" : "baixo") + "</b> — a assíntota passa a ser y = " + fmt(d) + ".");
+    if (b === 1 && c === 0 && d === 0) fb.push("Esta é a função de referência, sem transformações. Experimenta mover os seletores!");
+    $("feedback").innerHTML = "💡 " + fb.join("<br>💡 ");
+  }
+
+  function atualizar() {
+    ler();
+    $("avisoA").textContent = "";
+    if (Math.abs(a - 1) < 1e-9) {
+      $("avisoA").textContent = "a = 1 não é permitido: 1ˣ = 1 é constante. Usei a = 1,1.";
+      a = 1.1; $("a").value = 1.1;
+    }
+    $("avisoB").textContent = b === 0 ? "Atenção: com b = 0 a função deixa de ser exponencial." : "";
+    $("va").textContent = fmt(a); $("vb").textContent = fmt(b);
+    $("vc").textContent = fmt(c); $("vd").textContent = fmt(d);
+    $("formula").innerHTML = formula();
+    document.querySelectorAll("[data-a]").forEach(bt =>
+      bt.classList.toggle("ativo", Math.abs(parseFloat(bt.dataset.a) - a) < 1e-6));
+    propriedades(); desenhar();
+  }
+
+  ["b", "c", "d"].forEach(id => $(id).addEventListener("input", atualizar));
+  $("a").addEventListener("input", () => { delete $("a").dataset.exato; atualizar(); });
+  ["optBase", "optAssint", "optPontos"].forEach(id => $(id).addEventListener("change", desenhar));
+  document.querySelectorAll("[data-a]").forEach(bt => bt.addEventListener("click", () => {
+    const v = parseFloat(bt.dataset.a);
+    $("a").max = Math.max(5, v); $("a").value = v; $("a").dataset.exato = v; atualizar();
+  }));
+  $("reset").addEventListener("click", () => {
+    delete $("a").dataset.exato;
+    $("a").value = 2; $("b").value = 1; $("c").value = 0; $("d").value = 0; atualizar();
+  });
+  $("aleatorio").addEventListener("click", () => {
+    delete $("a").dataset.exato;
+    const bases = [0.5, 2, 3, 0.25, 1.5];
+    const rnd = (m, M) => Math.round((Math.random() * (M - m) + m));
+    $("a").value = bases[rnd(0, bases.length - 1)];
+    let bb = 0; while (bb === 0) bb = rnd(-3, 3);
+    $("b").value = bb; $("c").value = rnd(-3, 3); $("d").value = rnd(-3, 3);
+    atualizar();
+  });
+  function pos(e) {
+    const r = cv.getBoundingClientRect();
+    mouse = (e.clientX - r.left) * W / r.width; desenhar();
+  }
+  cv.addEventListener("pointermove", pos);
+  cv.addEventListener("pointerleave", () => { mouse = null; $("coord").textContent = "Passa o rato sobre o gráfico para ver as coordenadas."; desenhar(); });
+
+  atualizar();
+})();
+</script>
+</body>
+</html>
